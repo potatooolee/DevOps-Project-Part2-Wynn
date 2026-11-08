@@ -5,7 +5,45 @@ const { randomUUID } = require("node:crypto");
 const TASKS_FILE = path.join(__dirname, "tasks.json");
 const CATEGORIES_FILE = path.join(__dirname, "categories.json");
 
+// Share one queue between task and category creation.
 let pendingSave = Promise.resolve();
+
+function queueSave(operation) {
+    const result = pendingSave.then(operation);
+    pendingSave = result.catch(() => { });
+    return result;
+}
+
+async function readRecords(file) {
+    const contents = await fs.readFile(file, "utf8");
+    const records = JSON.parse(contents);
+
+    if (!Array.isArray(records)) {
+        throw new Error(`${path.basename(file)} must contain an array.`);
+    }
+
+    return records;
+}
+
+async function saveRecords(file, records) {
+    const temporaryFile = `${file}.${randomUUID()}.tmp`;
+
+    try {
+        await fs.writeFile(
+            temporaryFile,
+            JSON.stringify(records, null, 2),
+            "utf8"
+        );
+
+        await fs.rename(temporaryFile, file);
+    } finally {
+        await fs.rm(temporaryFile, { force: true });
+    }
+}
+
+function cleanText(value) {
+    return typeof value === "string" ? value.trim() : "";
+}
 
 function isValidDate(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -22,12 +60,9 @@ function isValidDate(value) {
 
 async function createTask(req, res) {
     const body = req.body || {};
-
-    const title = typeof body.title === "string" ? body.title.trim() : "";
-    const category =
-        typeof body.category === "string" ? body.category.trim() : "";
-    const deadline =
-        typeof body.deadline === "string" ? body.deadline.trim() : "";
+    const title = cleanText(body.title);
+    const category = cleanText(body.category);
+    const deadline = cleanText(body.deadline);
     const priority = body.priority ?? "Medium";
 
     if (!title || !deadline || !category) {
@@ -54,75 +89,120 @@ async function createTask(req, res) {
         });
     }
 
-    // Process creation requests one at a time in this server.
-    const operation = pendingSave.then(async () => {
-        const categories = JSON.parse(
-            await fs.readFile(CATEGORIES_FILE, "utf8")
-        );
+    try {
+        await queueSave(async () => {
+            const categories = await readRecords(CATEGORIES_FILE);
 
-        const selectedCategory = categories.find(
-            (item) => item.name.toLowerCase() === category.toLowerCase()
-        );
-
-        if (!selectedCategory) {
-            return res.status(400).json({
-                message: "Select an existing category."
-            });
-        }
-
-        const tasks = JSON.parse(await fs.readFile(TASKS_FILE, "utf8"));
-
-        const duplicate = tasks.some(
-            (task) => task.title.trim().toLowerCase() === title.toLowerCase()
-        );
-
-        if (duplicate) {
-            return res.status(409).json({
-                message: "A task with this title already exists."
-            });
-        }
-
-        const task = {
-            id: randomUUID(),
-            title,
-            category: selectedCategory.name,
-            priority,
-            deadline,
-            status: "Pending",
-            createdAt: new Date().toISOString()
-        };
-
-        const temporaryFile = `${TASKS_FILE}.tmp`;
-
-        try {
-            await fs.writeFile(
-                temporaryFile,
-                JSON.stringify([...tasks, task], null, 2),
-                "utf8"
+            const selectedCategory = categories.find(
+                (item) =>
+                    item.name.trim().toLowerCase() === category.toLowerCase()
             );
 
-            await fs.rename(temporaryFile, TASKS_FILE);
-        } finally {
-            await fs.rm(temporaryFile, { force: true });
-        }
+            if (!selectedCategory) {
+                return res.status(400).json({
+                    message: "Select an existing category."
+                });
+            }
 
-        return res.status(201).json({
-            message: "Task created successfully!",
-            task
+            const tasks = await readRecords(TASKS_FILE);
+
+            const duplicate = tasks.some(
+                (task) =>
+                    task.title.trim().toLowerCase() === title.toLowerCase()
+            );
+
+            if (duplicate) {
+                return res.status(409).json({
+                    message: "A task with this title already exists."
+                });
+            }
+
+            const task = {
+                id: randomUUID(),
+                title,
+                category: selectedCategory.name,
+                priority,
+                deadline,
+                status: "Pending",
+                createdAt: new Date().toISOString()
+            };
+
+            await saveRecords(TASKS_FILE, [...tasks, task]);
+
+            return res.status(201).json({
+                message: "Task created successfully!",
+                task
+            });
         });
-    });
-
-    pendingSave = operation.catch(() => { });
-
-    try {
-        await operation;
     } catch (error) {
         console.error("Unable to create task", error);
 
         return res.status(500).json({
-            message: "Unable to save the task. Please try again."
+            message: "Unable to save the task."
         });
     }
 }
 
-module.exports = { createTask };
+async function createCategory(req, res) {
+    const name = cleanText(req.body?.name);
+
+    if (!name) {
+        return res.status(400).json({
+            message: "Category name is required."
+        });
+    }
+
+    try {
+        await queueSave(async () => {
+            const categories = await readRecords(CATEGORIES_FILE);
+
+            const duplicate = categories.some(
+                (category) =>
+                    category.name.trim().toLowerCase() === name.toLowerCase()
+            );
+
+            if (duplicate) {
+                return res.status(409).json({
+                    message: "This category already exists."
+                });
+            }
+
+            const category = {
+                id: randomUUID(),
+                name
+            };
+
+            await saveRecords(CATEGORIES_FILE, [...categories, category]);
+
+            return res.status(201).json({
+                message: "Category created successfully!",
+                category
+            });
+        });
+    } catch (error) {
+        console.error("Unable to create category", error);
+
+        return res.status(500).json({
+            message: "Unable to save the category."
+        });
+    }
+}
+
+async function getCategories(req, res) {
+    try {
+        const categories = await readRecords(CATEGORIES_FILE);
+        return res.status(200).json(categories);
+    } catch (error) {
+        console.error("Unable to load categories", error);
+
+        return res.status(500).json({
+            message: "Unable to load categories."
+        });
+    }
+}
+
+module.exports = {
+    createTask,
+    createCategory,
+    getCategories
+};
