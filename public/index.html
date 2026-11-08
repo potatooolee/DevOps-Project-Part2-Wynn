@@ -73,6 +73,8 @@
             </div>
         </div>
 
+        <p id="page-message" role="status"></p>
+
         <div class="table-container">
             <table>
                 <thead>
@@ -88,7 +90,7 @@
                 <tbody id="task-list">
                     <tr>
                         <td colspan="5" class="empty-state">
-                            No tasks loaded.
+                            Loading tasks...
                         </td>
                     </tr>
                 </tbody>
@@ -121,7 +123,7 @@
             <label for="task-deadline">Deadline</label>
             <input type="date" id="task-deadline" name="deadline" required>
 
-            <p id="task-message" role="status"></p>
+            <p id="task-message" role="alert"></p>
 
             <div class="button-group form-buttons">
                 <button type="button" data-close>Cancel</button>
@@ -149,12 +151,25 @@
     <script>
         const taskDialog = document.getElementById("task-dialog");
         const categoryDialog = document.getElementById("category-dialog");
+        const taskForm = document.getElementById("task-form");
+        const taskMessage = document.getElementById("task-message");
+        const pageMessage = document.getElementById("page-message");
+        const taskList = document.getElementById("task-list");
+        const addTaskButton = document.getElementById("add-task-button");
 
-        document.getElementById("add-task-button")
-            .addEventListener("click", () => taskDialog.showModal());
+        // Wait for saved tasks to load before allowing a new task.
+        addTaskButton.disabled = true;
+
+        addTaskButton.addEventListener("click", () => {
+            taskMessage.textContent = "";
+            taskDialog.showModal();
+        });
 
         document.getElementById("add-category-button")
-            .addEventListener("click", () => categoryDialog.showModal());
+            .addEventListener("click", () => {
+                document.getElementById("category-message").textContent = "";
+                categoryDialog.showModal();
+            });
 
         document.querySelectorAll("[data-close]").forEach((button) => {
             button.addEventListener("click", () => {
@@ -162,21 +177,151 @@
             });
         });
 
-        document.getElementById("task-form")
-            .addEventListener("submit", (event) => {
-                event.preventDefault();
+        function showTableMessage(text) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
 
-                document.getElementById("task-message").textContent =
-                    "Connect this form to the Create Task API.";
+            cell.colSpan = 5;
+            cell.className = "empty-state";
+            cell.textContent = text;
+
+            row.appendChild(cell);
+            taskList.replaceChildren(row);
+        }
+
+        function appendTask(task) {
+            const emptyRow = taskList
+                .querySelector(".empty-state")
+                ?.closest("tr");
+
+            if (emptyRow) {
+                emptyRow.remove();
+            }
+
+            const row = document.createElement("tr");
+            row.dataset.taskId = task.id;
+
+            const values = [
+                task.title,
+                task.category,
+                task.priority,
+                task.deadline,
+                task.status
+            ];
+
+            values.forEach((value) => {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                row.appendChild(cell);
             });
+
+            taskList.appendChild(row);
+        }
+
+        async function loadSavedTasks() {
+            try {
+                const response = await fetch("/api/tasks", {
+                    cache: "no-store"
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.message || "Unable to load saved tasks."
+                    );
+                }
+
+                if (!Array.isArray(result)) {
+                    throw new Error("The server returned an invalid task list.");
+                }
+
+                taskList.replaceChildren();
+
+                if (result.length === 0) {
+                    showTableMessage(
+                        "No tasks yet. Click + Add Task to create one."
+                    );
+                    return;
+                }
+
+                result.forEach(appendTask);
+            } catch (error) {
+                showTableMessage("Tasks could not be loaded.");
+
+                pageMessage.style.color = "#a32121";
+                pageMessage.textContent = error.message;
+            } finally {
+                addTaskButton.disabled = false;
+            }
+        }
+
+        taskForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const submitButton = taskForm.querySelector(
+                'button[type="submit"]'
+            );
+
+            const taskData = {
+                title: taskForm.elements.title.value.trim(),
+                category: taskForm.elements.category.value,
+                priority: taskForm.elements.priority.value,
+                deadline: taskForm.elements.deadline.value
+            };
+
+            taskMessage.textContent = "";
+            pageMessage.textContent = "";
+            submitButton.disabled = true;
+
+            try {
+                const response = await fetch("/api/tasks", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(taskData)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    taskMessage.style.color = "#a32121";
+                    taskMessage.textContent =
+                        result.message || "Unable to save the task.";
+                    return;
+                }
+
+                appendTask(result.task);
+                taskForm.reset();
+                taskDialog.close();
+
+                pageMessage.style.color = "#176b3a";
+                pageMessage.textContent = result.message;
+
+                document.dispatchEvent(
+                    new CustomEvent("taskmate:task-created", {
+                        detail: result.task
+                    })
+                );
+            } catch (error) {
+                taskMessage.style.color = "#a32121";
+                taskMessage.textContent =
+                    "Unable to complete the request. Please check the server.";
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
 
         document.getElementById("category-form")
             .addEventListener("submit", (event) => {
                 event.preventDefault();
 
                 document.getElementById("category-message").textContent =
-                    "Connect this form to the Create Category API.";
+                    "Category saving will be connected next.";
             });
+
+        loadSavedTasks();
     </script>
 </body>
 

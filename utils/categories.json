@@ -1,0 +1,14 @@
+[
+    {
+        "id": "work",
+        "name": "Work"
+    },
+    {
+        "id": "study",
+        "name": "Study"
+    },
+    {
+        "id": "personal",
+        "name": "Personal"
+    }
+]
