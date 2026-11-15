@@ -79,6 +79,7 @@
                         <th>Priority</th>
                         <th>Deadline</th>
                         <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
@@ -158,6 +159,8 @@
         const addCategoryButton =
             document.getElementById("add-category-button");
 
+        let editingTaskId = null;
+
         async function requestJson(url, options) {
             const response = await fetch(url, options);
             const result = await response.json();
@@ -217,7 +220,80 @@
                 row.appendChild(cell);
             });
 
+            const actionCell = document.createElement("td");
+            const updateButton = document.createElement("button");
+            updateButton.textContent = "Update";
+            updateButton.className = "update-button";
+
+            updateButton.addEventListener("click", () => {
+                editTask(task);
+            });
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete-button";
+
+            deleteButton.addEventListener("click", () => {
+                deleteTask(task.id);
+            });
+            deleteButton.addEventListener("click", () => {
+                deleteTask(task.id);
+            });
+
+            actionCell.appendChild(updateButton);
+            actionCell.appendChild(deleteButton);
+
+            row.appendChild(actionCell);
+
             taskList.appendChild(row);
+        }
+
+        // UPDATE TASK
+        async function editTask(task) {
+            try {
+                await loadCategories();
+
+                editingTaskId = task.id;
+
+                taskForm.elements.title.value = task.title;
+                taskForm.elements.category.value = task.category;
+                taskForm.elements.priority.value = task.priority;
+                taskForm.elements.deadline.value = task.deadline;
+
+                taskMessage.textContent = "";
+
+                taskForm.querySelector('button[type="submit"]').textContent = "Update";
+
+                taskDialog.showModal();
+
+            } catch (error) {
+                showError(pageMessage, error.message);
+            }
+        }
+
+
+        // DELETE TASK
+        async function deleteTask(taskId) {
+            const confirmed = confirm("Are you sure you want to delete this task?");
+
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                const result = await requestJson(
+                    `/api/tasks/${taskId}`,
+                    {
+                        method: "DELETE"
+                    }
+                );
+
+                await loadSavedTasks();
+                showSuccess(result.message);
+
+            } catch (error) {
+                showError(pageMessage, error.message);
+            }
         }
 
         async function loadSavedTasks() {
@@ -286,6 +362,12 @@
         }
 
         addTaskButton.addEventListener("click", async () => {
+            editingTaskId = null;
+            taskForm.reset();
+
+            taskForm.querySelector(
+                'button[type="submit"]'
+            ).textContent = "Submit";
             taskMessage.textContent = "";
             taskDialog.showModal();
 
@@ -317,6 +399,7 @@
             categoryDialog.showModal();
         });
 
+
         taskForm.addEventListener("submit", async (event) => {
             event.preventDefault();
 
@@ -335,25 +418,48 @@
             pageMessage.textContent = "";
             submitButton.disabled = true;
 
+            const isEditing = editingTaskId !== null;
+
+            const url = isEditing
+                ? `/api/tasks/${editingTaskId}`
+                : "/api/tasks";
+
+            const method = isEditing ? "PUT" : "POST";
+
             try {
-                const result = await requestJson("/api/tasks", {
-                    method: "POST",
+                const result = await requestJson(url, {
+                    method: method,
                     headers: {
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify(taskData)
+                    body: JSON.stringify({
+                        ...taskData,
+                        ...(isEditing ? {
+                            status: taskList.querySelector(
+                                `[data-task-id="${editingTaskId}"]`
+                            )?.children[4]?.textContent || "Pending"
+                        } : {})
+                    })
                 });
 
-                appendTask(result.task);
+                if (!isEditing) {
+                    document.dispatchEvent(
+                        new CustomEvent("taskmate:task-created", {
+                            detail: result.task
+                        })
+                    );
+                }
+
+                editingTaskId = null;
+
                 taskForm.reset();
                 taskDialog.close();
+                submitButton.textContent = "Submit";
+
+                await loadSavedTasks();
+
                 showSuccess(result.message);
 
-                document.dispatchEvent(
-                    new CustomEvent("taskmate:task-created", {
-                        detail: result.task
-                    })
-                );
             } catch (error) {
                 showError(taskMessage, error.message);
             } finally {

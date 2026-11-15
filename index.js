@@ -8,6 +8,11 @@ const {
     getCategories
 } = require("./utils/CelesteUtil");
 
+const {
+    updateTask,
+    deleteTask
+} = require("./utils/WynnUtil");
+
 const app = express();
 const PORT = 5050;
 
@@ -19,6 +24,8 @@ app.use(express.static(path.join(__dirname, "public")));
 app.post("/api/tasks", createTask);
 app.post("/api/categories", createCategory);
 app.get("/api/categories", getCategories);
+app.put("/api/tasks/:id", updateTask);
+app.delete("/api/tasks/:id", deleteTask);
 
 app.get("/api/tasks", async (req, res) => {
     try {
@@ -38,6 +45,11 @@ app.get("/api/tasks", async (req, res) => {
         });
     }
 });
+
+module.exports = {
+    updateTask,
+    deleteTask
+};
 
 app.listen(PORT, () => {
     console.log(`TaskMate running at http://localhost:${PORT}`);
