@@ -1,29 +1,20 @@
 [
   {
-    "id": "98335448-8618-4bf8-8bcb-e9f53e721cc2",
+    "id": "3c1e2243-328a-42d3-b185-e181b46abddc",
     "title": "dvops project",
     "category": "Study",
     "priority": "High",
-    "deadline": "2026-11-23",
-    "status": "Pending",
-    "createdAt": "2026-11-08T07:48:45.726Z"
+    "deadline": "2026-11-18",
+    "status": "Completed",
+    "createdAt": "2026-11-16T15:12:22.117Z"
   },
   {
-    "id": "4805e96f-271b-461c-b9a0-8b80abfa8b09",
-    "title": "dvops",
+    "id": "bbd71440-7f58-414e-b404-bce133b82802",
+    "title": "mbap project",
     "category": "Study",
-    "priority": "High",
-    "deadline": "2026-11-08",
+    "priority": "Low",
+    "deadline": "2026-11-29",
     "status": "Pending",
-    "createdAt": "2026-11-08T07:49:12.330Z"
-  },
-  {
-    "id": "3100030c-2522-462e-9bc1-f8a1a28c322b",
-    "title": "math",
-    "category": "Study",
-    "priority": "Medium",
-    "deadline": "2026-11-08",
-    "status": "Pending",
-    "createdAt": "2026-11-08T08:15:15.177Z"
+    "createdAt": "2026-11-16T15:21:55.509Z"
   }
 ]
