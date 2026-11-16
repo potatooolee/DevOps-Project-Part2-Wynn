@@ -31,7 +31,6 @@ app.get("/api/tasks", async (req, res) => {
         return res.json(tasks);
     } catch (error) {
         console.error("Unable to load tasks:", error);
-
         return res.status(500).json({
             message: "Unable to load saved tasks."
         });
