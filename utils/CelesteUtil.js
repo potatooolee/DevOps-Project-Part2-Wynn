@@ -33,7 +33,6 @@ async function saveRecords(file, records) {
             JSON.stringify(records, null, 2),
             "utf8"
         );
-
         await fs.rename(temporaryFile, file);
     } finally {
         await fs.rm(temporaryFile, { force: true });
@@ -50,7 +49,6 @@ function isValidDate(value) {
     }
 
     const date = new Date(`${value}T00:00:00.000Z`);
-
     return (
         !Number.isNaN(date.getTime()) &&
         date.toISOString().slice(0, 10) === value
@@ -64,7 +62,7 @@ async function createTask(req, res) {
     const deadline = cleanText(body.deadline);
     const priority = body.priority ?? "Medium";
 
-    if (!title || !deadline || !category) {
+    if (!title || !category || !deadline) {
         return res.status(400).json({
             message: "Title, deadline, and category are required."
         });
@@ -131,7 +129,6 @@ async function createTask(req, res) {
         });
     } catch (error) {
         console.error("Unable to create task:", error);
-
         return res.status(500).json({
             message: "Unable to save the task. Please try again."
         });
@@ -151,7 +148,7 @@ async function createCategory(req, res) {
         return await queueSave(async () => {
             const categories = await readRecords(CATEGORIES_FILE);
             const duplicate = categories.some(
-                (category) => category.name.trim().toLowerCase() === name.toLowerCase()
+                (item) => item.name.trim().toLowerCase() === name.toLowerCase()
             );
 
             if (duplicate) {
@@ -174,7 +171,6 @@ async function createCategory(req, res) {
         });
     } catch (error) {
         console.error("Unable to create category:", error);
-
         return res.status(500).json({
             message: "Unable to save the category."
         });
@@ -184,18 +180,13 @@ async function createCategory(req, res) {
 async function getCategories(req, res) {
     try {
         const categories = await readRecords(CATEGORIES_FILE);
-        return res.status(200).json(categories);
+        return res.json(categories);
     } catch (error) {
         console.error("Unable to load categories:", error);
-
         return res.status(500).json({
             message: "Unable to load categories."
         });
     }
 }
 
-module.exports = {
-    createTask,
-    createCategory,
-    getCategories
-};
+module.exports = { createTask, createCategory, getCategories };
