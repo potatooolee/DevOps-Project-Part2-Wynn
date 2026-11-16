@@ -61,7 +61,7 @@ async function createTask(req, res) {
         );
 
         const selectedCategory = categories.find(
-            (item) => item.name.toLowerCase() === category.toLowerCase()
+            (item) => item.name.trim().toLowerCase() === category.toLowerCase()
         );
 
         if (!selectedCategory) {
@@ -85,7 +85,7 @@ async function createTask(req, res) {
         const task = {
             id: randomUUID(),
             title,
-            category: selectedCategory.name,
+            category: selectedCategory.name.trim(),
             priority,
             deadline,
             status: "Pending",
@@ -115,7 +115,7 @@ async function createTask(req, res) {
     pendingSave = operation.catch(() => { });
 
     try {
-        await operation;
+        return await operation;
     } catch (error) {
         console.error("Unable to create task", error);
 
