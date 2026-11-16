@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const TASKS_FILE = path.join(__dirname, "tasks.json");
 const CATEGORIES_FILE = path.join(__dirname, "categories.json");
 
-// Share one queue between task and category creation.
+// Run task and category creation operations one at a time.
 let pendingSave = Promise.resolve();
 
 function queueSave(operation) {
@@ -90,12 +90,10 @@ async function createTask(req, res) {
     }
 
     try {
-        await queueSave(async () => {
+        return await queueSave(async () => {
             const categories = await readRecords(CATEGORIES_FILE);
-
             const selectedCategory = categories.find(
-                (item) =>
-                    item.name.trim().toLowerCase() === category.toLowerCase()
+                (item) => item.name.trim().toLowerCase() === category.toLowerCase()
             );
 
             if (!selectedCategory) {
@@ -105,10 +103,8 @@ async function createTask(req, res) {
             }
 
             const tasks = await readRecords(TASKS_FILE);
-
             const duplicate = tasks.some(
-                (task) =>
-                    task.title.trim().toLowerCase() === title.toLowerCase()
+                (task) => task.title.trim().toLowerCase() === title.toLowerCase()
             );
 
             if (duplicate) {
@@ -120,7 +116,7 @@ async function createTask(req, res) {
             const task = {
                 id: randomUUID(),
                 title,
-                category: selectedCategory.name,
+                category: selectedCategory.name.trim(),
                 priority,
                 deadline,
                 status: "Pending",
@@ -153,12 +149,10 @@ async function createCategory(req, res) {
     }
 
     try {
-        await queueSave(async () => {
+        return await queueSave(async () => {
             const categories = await readRecords(CATEGORIES_FILE);
-
             const duplicate = categories.some(
-                (category) =>
-                    category.name.trim().toLowerCase() === name.toLowerCase()
+                (category) => category.name.trim().toLowerCase() === name.toLowerCase()
             );
 
             if (duplicate) {
