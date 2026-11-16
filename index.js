@@ -15,17 +15,17 @@ const {
 
 const app = express();
 const PORT = 5050;
-
 const TASKS_FILE = path.join(__dirname, "utils", "tasks.json");
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.post("/api/tasks", createTask);
-app.post("/api/categories", createCategory);
-app.get("/api/categories", getCategories);
 app.put("/api/tasks/:id", updateTask);
 app.delete("/api/tasks/:id", deleteTask);
+
+app.post("/api/categories", createCategory);
+app.get("/api/categories", getCategories);
 
 app.get("/api/tasks", async (req, res) => {
     try {
@@ -33,7 +33,7 @@ app.get("/api/tasks", async (req, res) => {
         const tasks = JSON.parse(contents);
 
         if (!Array.isArray(tasks)) {
-            throw new Error("tasks.json must contain an array.");
+            throw new Error("tasks.json must contain a JSON array.");
         }
 
         return res.status(200).json(tasks);
@@ -45,11 +45,6 @@ app.get("/api/tasks", async (req, res) => {
         });
     }
 });
-
-module.exports = {
-    updateTask,
-    deleteTask
-};
 
 app.listen(PORT, () => {
     console.log(`TaskMate running at http://localhost:${PORT}`);
