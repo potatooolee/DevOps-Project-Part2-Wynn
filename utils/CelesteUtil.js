@@ -5,11 +5,12 @@ const { randomUUID } = require("node:crypto");
 const TASKS_FILE = path.join(__dirname, "tasks.json");
 const CATEGORIES_FILE = path.join(__dirname, "categories.json");
 
+// Share one queue between task and category creation.
 let pendingSave = Promise.resolve();
 
 function queueSave(operation) {
     const result = pendingSave.then(operation);
-    pendingSave = result.catch(() => { });
+    pendingSave = result.catch(() => {});
     return result;
 }
 
@@ -49,6 +50,7 @@ function isValidDate(value) {
     }
 
     const date = new Date(`${value}T00:00:00.000Z`);
+
     return (
         !Number.isNaN(date.getTime()) &&
         date.toISOString().slice(0, 10) === value
