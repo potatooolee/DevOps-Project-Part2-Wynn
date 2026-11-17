@@ -8,25 +8,20 @@ const {
     getCategories
 } = require("./utils/CelesteUtil");
 
-const { updateTask, deleteTask } = require("./utils/WynnUtil");
-
 const app = express();
 const PORT = 5050;
-const TASKS_FILE = path.join(__dirname, "utils", "tasks.json");
+const tasksFile = path.join(__dirname, "utils", "tasks.json");
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.post("/api/tasks", createTask);
-app.get("/api/categories", getCategories);
 app.post("/api/categories", createCategory);
-
-app.put("/api/tasks/:id", updateTask);
-app.delete("/api/tasks/:id", deleteTask);
+app.get("/api/categories", getCategories);
 
 app.get("/api/tasks", async (req, res) => {
     try {
-        const contents = await fs.readFile(TASKS_FILE, "utf8");
+        const contents = await fs.readFile(tasksFile, "utf8");
         const tasks = JSON.parse(contents);
 
         if (!Array.isArray(tasks)) {

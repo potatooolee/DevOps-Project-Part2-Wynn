@@ -12,24 +12,21 @@ const { updateTask, deleteTask } = require("./utils/WynnUtil");
 
 const app = express();
 const PORT = 5050;
-const tasksFile = path.join(__dirname, "utils", "tasks.json");
+const TASKS_FILE = path.join(__dirname, "utils", "tasks.json");
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-// Celeste's task and category routes
 app.post("/api/tasks", createTask);
 app.post("/api/categories", createCategory);
 app.get("/api/categories", getCategories);
 
-// Wynn's update and delete routes
 app.put("/api/tasks/:id", updateTask);
 app.delete("/api/tasks/:id", deleteTask);
 
-// Load saved tasks for the dashboard.
 app.get("/api/tasks", async (req, res) => {
     try {
-        const contents = await fs.readFile(tasksFile, "utf8");
+        const contents = await fs.readFile(TASKS_FILE, "utf8");
         const tasks = JSON.parse(contents);
 
         if (!Array.isArray(tasks)) {
