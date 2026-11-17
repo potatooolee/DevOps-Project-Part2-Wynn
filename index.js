@@ -8,6 +8,8 @@ const {
     getCategories
 } = require("./utils/CelesteUtil");
 
+const { updateTask, deleteTask } = require("./utils/WynnUtil");
+
 const app = express();
 const PORT = 5050;
 const TASKS_FILE = path.join(__dirname, "utils", "tasks.json");
@@ -18,6 +20,9 @@ app.use(express.static(path.join(__dirname, "public")));
 app.post("/api/tasks", createTask);
 app.get("/api/categories", getCategories);
 app.post("/api/categories", createCategory);
+
+app.put("/api/tasks/:id", updateTask);
+app.delete("/api/tasks/:id", deleteTask);
 
 app.get("/api/tasks", async (req, res) => {
     try {
