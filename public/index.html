@@ -16,7 +16,6 @@
             <button type="button" id="add-category-button">
                 + Add Category
             </button>
-
             <button type="button" id="add-task-button" class="primary">
                 + Add Task
             </button>
@@ -85,9 +84,7 @@
 
                 <tbody id="task-list">
                     <tr>
-                        <td colspan="5" class="empty-state">
-                            Loading tasks...
-                        </td>
+                        <td colspan="6" class="empty-state">Loading tasks...</td>
                     </tr>
                 </tbody>
             </table>
@@ -115,6 +112,15 @@
 
             <label for="task-deadline">Deadline</label>
             <input type="date" id="task-deadline" name="deadline" required>
+
+            <div id="task-status-field" hidden>
+                <label for="task-status">Status</label>
+                <select id="task-status" name="status">
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                </select>
+            </div>
 
             <p id="task-message" role="alert"></p>
 
@@ -146,6 +152,8 @@
         const categoryDialog = document.getElementById("category-dialog");
         const taskForm = document.getElementById("task-form");
         const categoryForm = document.getElementById("category-form");
+        const taskHeading = document.getElementById("task-heading");
+        const taskStatusField = document.getElementById("task-status-field");
 
         const taskMessage = document.getElementById("task-message");
         const categoryMessage = document.getElementById("category-message");
@@ -156,8 +164,9 @@
         const filterCategory = document.getElementById("filter-category");
 
         const addTaskButton = document.getElementById("add-task-button");
-        const addCategoryButton =
-            document.getElementById("add-category-button");
+        const addCategoryButton = document.getElementById("add-category-button");
+        const taskSubmitButton = taskForm.querySelector('button[type="submit"]');
+        const categorySubmitButton = categoryForm.querySelector('button[type="submit"]');
 
         let editingTaskId = null;
 
@@ -192,7 +201,7 @@
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
-            cell.colSpan = 5;
+            cell.colSpan = 6;
             cell.className = "empty-state";
             cell.textContent = text;
 
@@ -201,8 +210,6 @@
         }
 
         function appendTask(task) {
-            taskList.querySelector(".empty-state")?.closest("tr").remove();
-
             const row = document.createElement("tr");
             row.dataset.taskId = task.id;
 
@@ -221,34 +228,24 @@
             });
 
             const actionCell = document.createElement("td");
+
             const updateButton = document.createElement("button");
+            updateButton.type = "button";
             updateButton.textContent = "Update";
             updateButton.className = "update-button";
-
-            updateButton.addEventListener("click", () => {
-                editTask(task);
-            });
+            updateButton.addEventListener("click", () => editTask(task));
 
             const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
             deleteButton.textContent = "Delete";
             deleteButton.className = "delete-button";
+            deleteButton.addEventListener("click", () => deleteTask(task.id));
 
-            deleteButton.addEventListener("click", () => {
-                deleteTask(task.id);
-            });
-            deleteButton.addEventListener("click", () => {
-                deleteTask(task.id);
-            });
-
-            actionCell.appendChild(updateButton);
-            actionCell.appendChild(deleteButton);
-
+            actionCell.append(updateButton, deleteButton);
             row.appendChild(actionCell);
-
             taskList.appendChild(row);
         }
 
-        // UPDATE TASK
         async function editTask(task) {
             try {
                 await loadCategories();
@@ -259,38 +256,33 @@
                 taskForm.elements.category.value = task.category;
                 taskForm.elements.priority.value = task.priority;
                 taskForm.elements.deadline.value = task.deadline;
+                taskForm.elements.status.value = task.status || "Pending";
 
+                taskStatusField.hidden = false;
+                taskHeading.textContent = "Update Task";
+                taskSubmitButton.textContent = "Update";
+                taskSubmitButton.disabled = false;
                 taskMessage.textContent = "";
 
-                taskForm.querySelector('button[type="submit"]').textContent = "Update";
-
                 taskDialog.showModal();
-
             } catch (error) {
                 showError(pageMessage, error.message);
             }
         }
 
-
-        // DELETE TASK
         async function deleteTask(taskId) {
-            const confirmed = confirm("Are you sure you want to delete this task?");
-
-            if (!confirmed) {
+            if (!confirm("Are you sure you want to delete this task?")) {
                 return;
             }
 
             try {
                 const result = await requestJson(
-                    `/api/tasks/${taskId}`,
-                    {
-                        method: "DELETE"
-                    }
+                    `/api/tasks/${encodeURIComponent(taskId)}`,
+                    { method: "DELETE" }
                 );
 
                 await loadSavedTasks();
                 showSuccess(result.message);
-
             } catch (error) {
                 showError(pageMessage, error.message);
             }
@@ -309,9 +301,7 @@
                 taskList.replaceChildren();
 
                 if (tasks.length === 0) {
-                    showTableMessage(
-                        "No tasks yet. Click + Add Task to create one."
-                    );
+                    showTableMessage("No tasks yet. Click + Add Task to create one.");
                     return;
                 }
 
@@ -344,13 +334,8 @@
             const selectedTaskCategory = taskCategory.value;
             const selectedFilterCategory = filterCategory.value;
 
-            taskCategory.replaceChildren(
-                new Option("Select a category", "")
-            );
-
-            filterCategory.replaceChildren(
-                new Option("All categories", "")
-            );
+            taskCategory.replaceChildren(new Option("Select a category", ""));
+            filterCategory.replaceChildren(new Option("All categories", ""));
 
             categories.forEach((category) => {
                 addCategoryOption(taskCategory, category.name);
@@ -364,31 +349,24 @@
         addTaskButton.addEventListener("click", async () => {
             editingTaskId = null;
             taskForm.reset();
+            taskStatusField.hidden = true;
 
-            taskForm.querySelector(
-                'button[type="submit"]'
-            ).textContent = "Submit";
+            taskHeading.textContent = "Add Task";
+            taskSubmitButton.textContent = "Submit";
+            taskSubmitButton.disabled = true;
             taskMessage.textContent = "";
+
             taskDialog.showModal();
-
-            const submitButton = taskForm.querySelector(
-                'button[type="submit"]'
-            );
-
-            submitButton.disabled = true;
 
             try {
                 await loadCategories();
 
                 if (taskCategory.options.length === 1) {
-                    showError(
-                        taskMessage,
-                        "Create a category before adding a task."
-                    );
+                    showError(taskMessage, "Create a category before adding a task.");
                     return;
                 }
 
-                submitButton.disabled = false;
+                taskSubmitButton.disabled = false;
             } catch (error) {
                 showError(taskMessage, error.message);
             }
@@ -399,13 +377,8 @@
             categoryDialog.showModal();
         });
 
-
         taskForm.addEventListener("submit", async (event) => {
             event.preventDefault();
-
-            const submitButton = taskForm.querySelector(
-                'button[type="submit"]'
-            );
 
             const taskData = {
                 title: taskForm.elements.title.value.trim(),
@@ -414,32 +387,26 @@
                 deadline: taskForm.elements.deadline.value
             };
 
-            taskMessage.textContent = "";
-            pageMessage.textContent = "";
-            submitButton.disabled = true;
-
             const isEditing = editingTaskId !== null;
-
             const url = isEditing
-                ? `/api/tasks/${editingTaskId}`
+                ? `/api/tasks/${encodeURIComponent(editingTaskId)}`
                 : "/api/tasks";
 
-            const method = isEditing ? "PUT" : "POST";
+            if (isEditing) {
+                taskData.status = taskForm.elements.status.value;
+            }
+
+            taskMessage.textContent = "";
+            pageMessage.textContent = "";
+            taskSubmitButton.disabled = true;
 
             try {
                 const result = await requestJson(url, {
-                    method: method,
+                    method: isEditing ? "PUT" : "POST",
                     headers: {
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({
-                        ...taskData,
-                        ...(isEditing ? {
-                            status: taskList.querySelector(
-                                `[data-task-id="${editingTaskId}"]`
-                            )?.children[4]?.textContent || "Pending"
-                        } : {})
-                    })
+                    body: JSON.stringify(taskData)
                 });
 
                 if (!isEditing) {
@@ -451,28 +418,20 @@
                 }
 
                 editingTaskId = null;
-
                 taskForm.reset();
                 taskDialog.close();
-                submitButton.textContent = "Submit";
 
                 await loadSavedTasks();
-
                 showSuccess(result.message);
-
             } catch (error) {
                 showError(taskMessage, error.message);
             } finally {
-                submitButton.disabled = false;
+                taskSubmitButton.disabled = false;
             }
         });
 
         categoryForm.addEventListener("submit", async (event) => {
             event.preventDefault();
-
-            const submitButton = categoryForm.querySelector(
-                'button[type="submit"]'
-            );
 
             const name = categoryForm.elements.name.value.trim();
 
@@ -484,7 +443,7 @@
                 return;
             }
 
-            submitButton.disabled = true;
+            categorySubmitButton.disabled = true;
 
             try {
                 const result = await requestJson("/api/categories", {
@@ -497,7 +456,6 @@
 
                 addCategoryOption(taskCategory, result.category.name);
                 addCategoryOption(filterCategory, result.category.name);
-
                 taskCategory.value = result.category.name;
 
                 categoryForm.reset();
@@ -506,7 +464,7 @@
             } catch (error) {
                 showError(categoryMessage, error.message);
             } finally {
-                submitButton.disabled = false;
+                categorySubmitButton.disabled = false;
             }
         });
 
@@ -516,12 +474,9 @@
 
             try {
                 await loadSavedTasks();
-
-                try {
-                    await loadCategories();
-                } catch (error) {
-                    showError(pageMessage, error.message);
-                }
+                await loadCategories();
+            } catch (error) {
+                showError(pageMessage, error.message);
             } finally {
                 addTaskButton.disabled = false;
                 addCategoryButton.disabled = false;
