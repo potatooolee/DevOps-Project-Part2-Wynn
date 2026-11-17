@@ -9,7 +9,7 @@ let pendingSave = Promise.resolve();
 
 function queueSave(operation) {
     const result = pendingSave.then(operation);
-    pendingSave = result.catch(() => { });
+    pendingSave = result.catch(() => {});
     return result;
 }
 
@@ -18,7 +18,7 @@ async function readRecords(file) {
     const records = JSON.parse(contents);
 
     if (!Array.isArray(records)) {
-        throw new Error(`${path.basename(file)} must contain an array.`);
+        throw new Error(`${path.basename(file)} must contain a JSON array.`);
     }
 
     return records;
@@ -57,13 +57,13 @@ function isValidDate(value) {
 }
 
 async function createTask(req, res) {
-    const body = req.body || {};
+    const body = req.body ?? {};
     const title = cleanText(body.title);
     const category = cleanText(body.category);
     const deadline = cleanText(body.deadline);
     const priority = body.priority ?? "Medium";
 
-    if (!title || !deadline || !category) {
+    if (!title || !category || !deadline) {
         return res.status(400).json({
             message: "Title, deadline, and category are required."
         });
@@ -91,8 +91,7 @@ async function createTask(req, res) {
         return await queueSave(async () => {
             const categories = await readRecords(CATEGORIES_FILE);
             const selectedCategory = categories.find(
-                (item) =>
-                    item.name.trim().toLowerCase() === category.toLowerCase()
+                (item) => item.name.trim().toLowerCase() === category.toLowerCase()
             );
 
             if (!selectedCategory) {
@@ -103,8 +102,7 @@ async function createTask(req, res) {
 
             const tasks = await readRecords(TASKS_FILE);
             const duplicate = tasks.some(
-                (task) =>
-                    task.title.trim().toLowerCase() === title.toLowerCase()
+                (task) => task.title.trim().toLowerCase() === title.toLowerCase()
             );
 
             if (duplicate) {
@@ -131,9 +129,9 @@ async function createTask(req, res) {
             });
         });
     } catch (error) {
-        console.error("Unable to create task", error);
+        console.error("Unable to create task:", error);
         return res.status(500).json({
-            message: "Unable to save the task."
+            message: "Unable to save the task. Please try again."
         });
     }
 }
@@ -151,8 +149,7 @@ async function createCategory(req, res) {
         return await queueSave(async () => {
             const categories = await readRecords(CATEGORIES_FILE);
             const duplicate = categories.some(
-                (category) =>
-                    category.name.trim().toLowerCase() === name.toLowerCase()
+                (item) => item.name.trim().toLowerCase() === name.toLowerCase()
             );
 
             if (duplicate) {
@@ -174,7 +171,7 @@ async function createCategory(req, res) {
             });
         });
     } catch (error) {
-        console.error("Unable to create category", error);
+        console.error("Unable to create category:", error);
         return res.status(500).json({
             message: "Unable to save the category."
         });
@@ -184,17 +181,13 @@ async function createCategory(req, res) {
 async function getCategories(req, res) {
     try {
         const categories = await readRecords(CATEGORIES_FILE);
-        return res.status(200).json(categories);
+        return res.json(categories);
     } catch (error) {
-        console.error("Unable to load categories", error);
+        console.error("Unable to load categories:", error);
         return res.status(500).json({
             message: "Unable to load categories."
         });
     }
 }
 
-module.exports = {
-    createTask,
-    createCategory,
-    getCategories
-};
+module.exports = { createTask, createCategory, getCategories };
