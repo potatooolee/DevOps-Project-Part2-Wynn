@@ -18,8 +18,8 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.post("/api/tasks", createTask);
-app.post("/api/categories", createCategory);
 app.get("/api/categories", getCategories);
+app.post("/api/categories", createCategory);
 
 app.put("/api/tasks/:id", updateTask);
 app.delete("/api/tasks/:id", deleteTask);
@@ -36,7 +36,6 @@ app.get("/api/tasks", async (req, res) => {
         return res.json(tasks);
     } catch (error) {
         console.error("Unable to load tasks:", error);
-
         return res.status(500).json({
             message: "Unable to load saved tasks."
         });
