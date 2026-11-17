@@ -5,7 +5,6 @@ const { randomUUID } = require("node:crypto");
 const TASKS_FILE = path.join(__dirname, "tasks.json");
 const CATEGORIES_FILE = path.join(__dirname, "categories.json");
 
-// Share one queue between task and category creation.
 let pendingSave = Promise.resolve();
 
 function queueSave(operation) {
