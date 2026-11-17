@@ -25,7 +25,7 @@ app.get("/api/tasks", async (req, res) => {
         const tasks = JSON.parse(contents);
 
         if (!Array.isArray(tasks)) {
-            throw new Error("tasks.json must contain an array.");
+            throw new Error("tasks.json must contain a JSON array.");
         }
 
         return res.json(tasks);
