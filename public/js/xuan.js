@@ -32,23 +32,15 @@ function retrieveTasks() {
     var category = document.getElementById("filter-category").value;
     var priority = document.getElementById("filter-priority").value;
     var status = document.getElementById("filter-status").value;
-    var deadlineFrom = document.getElementById("filter-deadline-from").value;
-    var deadlineTo = document.getElementById("filter-deadline-to").value;
+    var deadline = document.getElementById("filter-deadline").value;
     var sort = document.getElementById("sort-by").value; // e.g. "deadline:asc"
-
-    // Validate the deadline range before sending the request
-    if (deadlineFrom != "" && deadlineTo != "" && deadlineFrom > deadlineTo) {
-        showFilterMessage('The "Deadline from" date cannot be later than the "Deadline to" date.', true);
-        return; // Stop execution if validation fails
-    }
 
     // Only add the filters that the user chose to the URL
     var params = [];
     if (category != "") params.push("category=" + encodeURIComponent(category));
     if (priority != "") params.push("priority=" + encodeURIComponent(priority));
     if (status != "") params.push("status=" + encodeURIComponent(status));
-    if (deadlineFrom != "") params.push("deadlineFrom=" + encodeURIComponent(deadlineFrom));
-    if (deadlineTo != "") params.push("deadlineTo=" + encodeURIComponent(deadlineTo));
+    if (deadline != "") params.push("deadline=" + encodeURIComponent(deadline));
     if (sort != "") {
         params.push("sortBy=" + encodeURIComponent(sort.split(":")[0]));
         params.push("order=" + encodeURIComponent(sort.split(":")[1]));
@@ -91,7 +83,7 @@ function retrieveTasks() {
                     '<td>' + escapeFilterText(response[i].priority) + '</td>' +
                     '<td>' + escapeFilterText(response[i].deadline) + '</td>' +
                     '<td>' + escapeFilterText(response[i].status) + '</td>' +
-                '</tr>';
+                    '</tr>';
             }
             document.getElementById('task-list').innerHTML = html;
             showFilterMessage('Showing ' + response.length + ' task(s).', false);
@@ -117,15 +109,14 @@ function resetFilters() {
     document.getElementById("filter-category").value = "";
     document.getElementById("filter-priority").value = "";
     document.getElementById("filter-status").value = "";
-    document.getElementById("filter-deadline-from").value = "";
-    document.getElementById("filter-deadline-to").value = "";
+    document.getElementById("filter-deadline").value = "";
     document.getElementById("sort-by").value = "";
     retrieveTasks();
 }
 
 // Retrieve the tasks again whenever the user changes a filter
 var filterControlIds = ["filter-category", "filter-priority", "filter-status",
-    "filter-deadline-from", "filter-deadline-to", "sort-by"];
+    "filter-deadline", "sort-by"];
 
 for (var i = 0; i < filterControlIds.length; i++) {
     document.getElementById(filterControlIds[i]).addEventListener("change", retrieveTasks);
