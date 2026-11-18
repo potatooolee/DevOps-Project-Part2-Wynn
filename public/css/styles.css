@@ -163,3 +163,22 @@ dialog select {
 [role="status"]:empty {
     display: none;
 }
+
+.update-button {
+    background-color: #4a90e2;
+    color: white;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+.delete-button {
+    background-color: #e74c3c;
+    color: white;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+}

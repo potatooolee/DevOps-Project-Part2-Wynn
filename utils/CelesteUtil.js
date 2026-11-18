@@ -5,6 +5,7 @@ const { randomUUID } = require("node:crypto");
 const TASKS_FILE = path.join(__dirname, "tasks.json");
 const CATEGORIES_FILE = path.join(__dirname, "categories.json");
 
+// Run task and category creation operations one at a time.
 let pendingSave = Promise.resolve();
 
 function queueSave(operation) {
@@ -56,6 +57,7 @@ function isValidDate(value) {
     );
 }
 
+// CREATE TASK
 async function createTask(req, res) {
     const body = req.body ?? {};
     const title = cleanText(body.title);
@@ -90,8 +92,10 @@ async function createTask(req, res) {
     try {
         return await queueSave(async () => {
             const categories = await readRecords(CATEGORIES_FILE);
+
             const selectedCategory = categories.find(
-                (item) => item.name.trim().toLowerCase() === category.toLowerCase()
+                (item) =>
+                    item.name.trim().toLowerCase() === category.toLowerCase()
             );
 
             if (!selectedCategory) {
@@ -101,8 +105,10 @@ async function createTask(req, res) {
             }
 
             const tasks = await readRecords(TASKS_FILE);
+
             const duplicate = tasks.some(
-                (task) => task.title.trim().toLowerCase() === title.toLowerCase()
+                (task) =>
+                    task.title.trim().toLowerCase() === title.toLowerCase()
             );
 
             if (duplicate) {
@@ -130,12 +136,14 @@ async function createTask(req, res) {
         });
     } catch (error) {
         console.error("Unable to create task:", error);
+
         return res.status(500).json({
             message: "Unable to save the task. Please try again."
         });
     }
 }
 
+// CREATE CATEGORY
 async function createCategory(req, res) {
     const name = cleanText(req.body?.name);
 
@@ -148,8 +156,11 @@ async function createCategory(req, res) {
     try {
         return await queueSave(async () => {
             const categories = await readRecords(CATEGORIES_FILE);
+
+            // Check for duplicate category names.
             const duplicate = categories.some(
-                (item) => item.name.trim().toLowerCase() === name.toLowerCase()
+                (category) =>
+                    category.name.trim().toLowerCase() === name.toLowerCase()
             );
 
             if (duplicate) {
@@ -172,22 +183,29 @@ async function createCategory(req, res) {
         });
     } catch (error) {
         console.error("Unable to create category:", error);
+
         return res.status(500).json({
             message: "Unable to save the category."
         });
     }
 }
 
+// GET CATEGORIES
 async function getCategories(req, res) {
     try {
         const categories = await readRecords(CATEGORIES_FILE);
         return res.json(categories);
     } catch (error) {
         console.error("Unable to load categories:", error);
+
         return res.status(500).json({
             message: "Unable to load categories."
         });
     }
 }
 
-module.exports = { createTask, createCategory, getCategories };
+module.exports = {
+    createTask,
+    createCategory,
+    getCategories
+};

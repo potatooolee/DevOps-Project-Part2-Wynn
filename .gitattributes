@@ -1,0 +1,17 @@
+# Automatically detect text files
+* text=auto
+
+# JavaScript files
+*.js text eol=lf
+
+# JSON files
+*.json text eol=lf
+
+# HTML files
+*.html text eol=lf
+
+# CSS files
+*.css text eol=lf
+
+# Markdown files
+*.md text eol=lf

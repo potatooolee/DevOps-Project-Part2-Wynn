@@ -16,7 +16,6 @@
             <button type="button" id="add-category-button">
                 + Add Category
             </button>
-
             <button type="button" id="add-task-button" class="primary">
                 + Add Task
             </button>
@@ -88,6 +87,7 @@
                         <th>Priority</th>
                         <th>Deadline</th>
                         <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
@@ -152,8 +152,11 @@
     <script>
         const taskDialog = document.getElementById("task-dialog");
         const categoryDialog = document.getElementById("category-dialog");
+
         const taskForm = document.getElementById("task-form");
         const categoryForm = document.getElementById("category-form");
+        const taskHeading = document.getElementById("task-heading");
+        const taskStatusField = document.getElementById("task-status-field");
 
         const taskMessage = document.getElementById("task-message");
         const categoryMessage = document.getElementById("category-message");
@@ -164,8 +167,12 @@
         const filterCategory = document.getElementById("filter-category");
 
         const addTaskButton = document.getElementById("add-task-button");
-        const addCategoryButton =
-            document.getElementById("add-category-button");
+        const addCategoryButton = document.getElementById("add-category-button");
+        const taskSubmitButton = taskForm.querySelector('button[type="submit"]');
+        const categorySubmitButton = categoryForm.querySelector('button[type="submit"]');
+
+        let editingTaskId = null;
+
 
         async function requestJson(url, options) {
             const response = await fetch(url, options);
@@ -178,15 +185,18 @@
             return result;
         }
 
+
         function showError(element, text) {
             element.style.color = "#a32121";
             element.textContent = text;
         }
 
+
         function showSuccess(text) {
             pageMessage.style.color = "#176b3a";
             pageMessage.textContent = text;
         }
+
 
         document.querySelectorAll("[data-close]").forEach((button) => {
             button.addEventListener("click", () => {
@@ -194,11 +204,12 @@
             });
         });
 
+
         function showTableMessage(text) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
-            cell.colSpan = 5;
+            cell.colSpan = 6;
             cell.className = "empty-state";
             cell.textContent = text;
 
@@ -206,9 +217,8 @@
             taskList.replaceChildren(row);
         }
 
-        function appendTask(task) {
-            taskList.querySelector(".empty-state")?.closest("tr").remove();
 
+        function appendTask(task) {
             const row = document.createElement("tr");
             row.dataset.taskId = task.id;
 
@@ -226,7 +236,76 @@
                 row.appendChild(cell);
             });
 
+            const actionCell = document.createElement("td");
+
+            const updateButton = document.createElement("button");
+            updateButton.type = "button";
+            updateButton.textContent = "Update";
+            updateButton.className = "update-button";
+            updateButton.addEventListener("click", () => editTask(task));
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete-button";
+
+            deleteButton.addEventListener("click", () => {
+                deleteTask(task.id);
+            });
+            deleteButton.addEventListener("click", () => {
+                deleteTask(task.id);
+            });
+
+            actionCell.append(updateButton, deleteButton);
+            row.appendChild(actionCell);
             taskList.appendChild(row);
+        }
+
+        async function editTask(task) {
+            try {
+                await loadCategories();
+
+                editingTaskId = task.id;
+
+                taskForm.elements.title.value = task.title;
+                taskForm.elements.category.value = task.category;
+                taskForm.elements.priority.value = task.priority;
+                taskForm.elements.deadline.value = task.deadline;
+                taskForm.elements.status.value = task.status || "Pending";
+
+                taskStatusField.hidden = false;
+                taskHeading.textContent = "Update Task";
+                taskSubmitButton.textContent = "Update";
+                taskSubmitButton.disabled = false;
+                taskMessage.textContent = "";
+
+                taskForm.querySelector('button[type="submit"]').textContent = "Update";
+
+                taskDialog.showModal();
+            } catch (error) {
+                showError(pageMessage, error.message);
+            }
+        }
+
+        async function deleteTask(taskId) {
+            const confirmed = confirm("Are you sure you want to delete this task?");
+
+            if (!confirmed) {
+                return;
+            }
+
+            try {
+                const result = await requestJson(
+                    `/api/tasks/${encodeURIComponent(taskId)}`,
+                    { method: "DELETE" }
+                );
+
+                await loadSavedTasks();
+
+                showSuccess(result.message);
+            } catch (error) {
+                showError(pageMessage, error.message);
+            }
         }
 
         async function loadSavedTasks() {
@@ -236,24 +315,26 @@
                 });
 
                 if (!Array.isArray(tasks)) {
-                    throw new Error("The server returned an invalid task list.");
+                    throw new Error(
+                        "The server returned an invalid task list."
+                    );
                 }
 
                 taskList.replaceChildren();
 
                 if (tasks.length === 0) {
-                    showTableMessage(
-                        "No tasks yet. Click + Add Task to create one."
-                    );
+                    showTableMessage("No tasks yet. Click + Add Task to create one.");
                     return;
                 }
 
                 tasks.forEach(appendTask);
+
             } catch (error) {
                 showTableMessage("Tasks could not be loaded.");
                 showError(pageMessage, error.message);
             }
         }
+
 
         function addCategoryOption(select, name) {
             const exists = Array.from(select.options).some(
@@ -271,19 +352,16 @@
             });
 
             if (!Array.isArray(categories)) {
-                throw new Error("The server returned an invalid category list.");
+                throw new Error(
+                    "The server returned an invalid category list."
+                );
             }
 
             const selectedTaskCategory = taskCategory.value;
             const selectedFilterCategory = filterCategory.value;
 
-            taskCategory.replaceChildren(
-                new Option("Select a category", "")
-            );
-
-            filterCategory.replaceChildren(
-                new Option("All categories", "")
-            );
+            taskCategory.replaceChildren(new Option("Select a category", ""));
+            filterCategory.replaceChildren(new Option("All categories", ""));
 
             categories.forEach((category) => {
                 addCategoryOption(taskCategory, category.name);
@@ -295,31 +373,35 @@
         }
 
         addTaskButton.addEventListener("click", async () => {
-            taskMessage.textContent = "";
-            taskDialog.showModal();
+            editingTaskId = null;
+            taskForm.reset();
 
-            const submitButton = taskForm.querySelector(
+            taskForm.querySelector(
                 'button[type="submit"]'
-            );
+            ).textContent = "Submit";
+            taskMessage.textContent = "";
 
-            submitButton.disabled = true;
+            taskDialog.showModal();
 
             try {
                 await loadCategories();
 
                 if (taskCategory.options.length === 1) {
-                    showError(
-                        taskMessage,
-                        "Create a category before adding a task."
-                    );
+                    showError(taskMessage, "Create a category before adding a task.");
                     return;
                 }
 
                 submitButton.disabled = false;
             } catch (error) {
                 showError(taskMessage, error.message);
+
+            } finally {
+                if (taskCategory.options.length > 1) {
+                    submitButton.disabled = false;
+                }
             }
         });
+
 
         addCategoryButton.addEventListener("click", () => {
             categoryMessage.textContent = "";
@@ -337,45 +419,62 @@
                 title: taskForm.elements.title.value.trim(),
                 category: taskForm.elements.category.value,
                 priority: taskForm.elements.priority.value,
-                deadline: taskForm.elements.deadline.value
+                deadline: taskForm.elements.deadline.value,
+                status: taskForm.elements.status.value
             };
 
             taskMessage.textContent = "";
             pageMessage.textContent = "";
             submitButton.disabled = true;
 
+            const isEditing = editingTaskId !== null;
+
+            const url = isEditing
+                ? `/api/tasks/${encodeURIComponent(editingTaskId)}`
+                : "/api/tasks";
+
+            if (isEditing) {
+                taskData.status = taskForm.elements.status.value;
+            }
+
+            taskMessage.textContent = "";
+            pageMessage.textContent = "";
+            taskSubmitButton.disabled = true;
+
             try {
-                const result = await requestJson("/api/tasks", {
-                    method: "POST",
+                const result = await requestJson(url, {
+                    method: isEditing ? "PUT" : "POST",
                     headers: {
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify(taskData)
                 });
 
-                appendTask(result.task);
+                if (!isEditing) {
+                    document.dispatchEvent(
+                        new CustomEvent("taskmate:task-created", {
+                            detail: result.task
+                        })
+                    );
+                }
+
+                editingTaskId = null;
                 taskForm.reset();
                 taskDialog.close();
-                showSuccess(result.message);
+                submitButton.textContent = "Submit";
 
-                document.dispatchEvent(
-                    new CustomEvent("taskmate:task-created", {
-                        detail: result.task
-                    })
-                );
+                await loadSavedTasks();
+                showSuccess(result.message);
             } catch (error) {
                 showError(taskMessage, error.message);
+
             } finally {
-                submitButton.disabled = false;
+                taskSubmitButton.disabled = false;
             }
         });
 
         categoryForm.addEventListener("submit", async (event) => {
             event.preventDefault();
-
-            const submitButton = categoryForm.querySelector(
-                'button[type="submit"]'
-            );
 
             const name = categoryForm.elements.name.value.trim();
 
@@ -387,7 +486,7 @@
                 return;
             }
 
-            submitButton.disabled = true;
+            categorySubmitButton.disabled = true;
 
             try {
                 const result = await requestJson("/api/categories", {
@@ -400,16 +499,18 @@
 
                 addCategoryOption(taskCategory, result.category.name);
                 addCategoryOption(filterCategory, result.category.name);
-
                 taskCategory.value = result.category.name;
 
                 categoryForm.reset();
                 categoryDialog.close();
+
                 showSuccess(result.message);
+
             } catch (error) {
                 showError(categoryMessage, error.message);
+
             } finally {
-                submitButton.disabled = false;
+                categorySubmitButton.disabled = false;
             }
         });
 
@@ -432,6 +533,7 @@
         }
 
         initialisePage();
+
     </script>
     <script src="/js/xuan.js"></script>
 </body>
