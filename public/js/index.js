@@ -20,7 +20,6 @@ app.use(express.static(path.join(__dirname, "public")));
 app.post("/api/tasks", createTask);
 app.post("/api/categories", createCategory);
 app.get("/api/categories", getCategories);
-
 app.put("/api/tasks/:id", updateTask);
 app.delete("/api/tasks/:id", deleteTask);
 
