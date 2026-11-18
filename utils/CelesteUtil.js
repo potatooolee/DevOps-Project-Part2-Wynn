@@ -5,12 +5,11 @@ const { randomUUID } = require("node:crypto");
 const TASKS_FILE = path.join(__dirname, "tasks.json");
 const CATEGORIES_FILE = path.join(__dirname, "categories.json");
 
-// Run task and category creation operations one at a time.
 let pendingSave = Promise.resolve();
 
 function queueSave(operation) {
     const result = pendingSave.then(operation);
-    pendingSave = result.catch(() => {});
+    pendingSave = result.catch(() => { });
     return result;
 }
 
@@ -19,7 +18,9 @@ async function readRecords(file) {
     const records = JSON.parse(contents);
 
     if (!Array.isArray(records)) {
-        throw new Error(`${path.basename(file)} must contain a JSON array.`);
+        throw new Error(
+            `Cannot create task: ${path.basename(file)} must contain a JSON array.`
+        );
     }
 
     return records;
@@ -34,6 +35,7 @@ async function saveRecords(file, records) {
             JSON.stringify(records, null, 2),
             "utf8"
         );
+
         await fs.rename(temporaryFile, file);
     } finally {
         await fs.rm(temporaryFile, { force: true });
@@ -57,7 +59,6 @@ function isValidDate(value) {
     );
 }
 
-// CREATE TASK
 async function createTask(req, res) {
     const body = req.body ?? {};
     const title = cleanText(body.title);
@@ -143,7 +144,6 @@ async function createTask(req, res) {
     }
 }
 
-// CREATE CATEGORY
 async function createCategory(req, res) {
     const name = cleanText(req.body?.name);
 
@@ -157,10 +157,9 @@ async function createCategory(req, res) {
         return await queueSave(async () => {
             const categories = await readRecords(CATEGORIES_FILE);
 
-            // Check for duplicate category names.
             const duplicate = categories.some(
-                (category) =>
-                    category.name.trim().toLowerCase() === name.toLowerCase()
+                (item) =>
+                    item.name.trim().toLowerCase() === name.toLowerCase()
             );
 
             if (duplicate) {
@@ -190,7 +189,6 @@ async function createCategory(req, res) {
     }
 }
 
-// GET CATEGORIES
 async function getCategories(req, res) {
     try {
         const categories = await readRecords(CATEGORIES_FILE);
