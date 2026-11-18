@@ -59,11 +59,20 @@
             </div>
 
             <div>
-                <label for="sort-deadline">Sort by deadline</label>
-                <select id="sort-deadline">
-                    <option value="asc">Earliest first</option>
-                    <option value="desc">Latest first</option>
+                <label for="sort-by">Sort by</label>
+                <select id="sort-by">
+                    <option value="">No sorting</option>
+                    <option value="deadline:asc">Deadline (earliest first)</option>
+                    <option value="deadline:desc">Deadline (latest first)</option>
+                    <option value="priority:desc">Priority (high to low)</option>
+                    <option value="priority:asc">Priority (low to high)</option>
+                    <option value="title:asc">Title (A to Z)</option>
+                    <option value="title:desc">Title (Z to A)</option>
                 </select>
+            </div>
+
+            <div style="align-self: end;">
+                <button type="button" id="reset-filters-button">Reset filters</button>
             </div>
         </div>
 
@@ -526,6 +535,7 @@
         initialisePage();
 
     </script>
+    <script src="/js/xuan.js"></script>
 </body>
 
 </html>
