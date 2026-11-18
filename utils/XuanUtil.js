@@ -59,8 +59,7 @@ async function filterTasks(req, res) {
         let category = cleanValue(req.query.category);
         let priority = cleanValue(req.query.priority);
         let status = cleanValue(req.query.status);
-        const deadlineFrom = cleanValue(req.query.deadlineFrom);
-        const deadlineTo = cleanValue(req.query.deadlineTo);
+        const deadline = cleanValue(req.query.deadline);
         let sortBy = cleanValue(req.query.sortBy);
         let order = cleanValue(req.query.order);
 
@@ -79,16 +78,8 @@ async function filterTasks(req, res) {
             }
         }
 
-        if (deadlineFrom !== '' && !isValidDate(deadlineFrom)) {
-            return res.status(400).json({ message: 'Invalid deadlineFrom. Please use a valid date in YYYY-MM-DD format.' });
-        }
-
-        if (deadlineTo !== '' && !isValidDate(deadlineTo)) {
-            return res.status(400).json({ message: 'Invalid deadlineTo. Please use a valid date in YYYY-MM-DD format.' });
-        }
-
-        if (deadlineFrom !== '' && deadlineTo !== '' && deadlineFrom > deadlineTo) {
-            return res.status(400).json({ message: 'deadlineFrom cannot be later than deadlineTo.' });
+        if (deadline !== '' && !isValidDate(deadline)) {
+            return res.status(400).json({ message: 'Invalid deadline. Please use a valid date in YYYY-MM-DD format.' });
         }
 
         if (sortBy !== '') {
@@ -120,7 +111,7 @@ async function filterTasks(req, res) {
         const tasks = await readRecords(TASKS_FILE);
 
         // Check if the user used any filter (used to decide the "no results" response)
-        const hasFilters = category !== '' || priority !== '' || status !== '' || deadlineFrom !== '' || deadlineTo !== '';
+        const hasFilters = category !== '' || priority !== '' || status !== '' || deadline !== '';
 
         // Keep only the tasks that match ALL the filters given
         let results = tasks.filter(task => {
@@ -133,14 +124,8 @@ async function filterTasks(req, res) {
             if (status !== '' && (task.status || '').toLowerCase() !== status.toLowerCase()) {
                 return false;
             }
-            if ((deadlineFrom !== '' || deadlineTo !== '') && !task.deadline) {
-                return false; // task has no deadline, so it cannot be in the range
-            }
-            if (deadlineFrom !== '' && task.deadline < deadlineFrom) {
-                return false;
-            }
-            if (deadlineTo !== '' && task.deadline > deadlineTo) {
-                return false;
+            if (deadline !== '' && task.deadline !== deadline) {
+                return false; // only keep tasks due on the chosen date
             }
             return true;
         });
