@@ -22,7 +22,7 @@ function showFilterMessage(text, isError) {
 // Show a message inside the table (for example when there are no results)
 function showFilterTableMessage(text) {
     document.getElementById('task-list').innerHTML =
-        '<tr><td colspan="5" class="empty-state">' + escapeFilterText(text) + '</td></tr>';
+        '<tr><td colspan="6" class="empty-state">' + escapeFilterText(text) + '</td></tr>';
 }
 
 function retrieveTasks() {
